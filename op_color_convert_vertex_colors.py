@@ -4,6 +4,7 @@ import bmesh
 from . import utilities_color
 from . import utilities_bake
 from . import utilities_ui
+from .settings import tt_settings, prefs
 
 
 gamma = 2.2
@@ -38,59 +39,53 @@ class op(bpy.types.Operator):
 
 
 def convert_vertex_colors(self, context):
-	context_override = utilities_ui.GetContextView3D()
-	if not context_override:
-		self.report({'ERROR_INVALID_INPUT'}, "This tool requires an available View3D view.")
-		return {'CANCELLED'}
-
 	obj = bpy.context.active_object
 
+	# Write the per-material ID colors straight into a corner color attribute in
+	# OBJECT mode. Replaces bpy.ops.paint.vertex_color_set() + brush.color, which
+	# no longer fills with the supplied color since Blender 5.0's brush-asset overhaul.
+	if obj.mode != 'OBJECT':
+		bpy.ops.object.mode_set(mode='OBJECT')
+
+	me = obj.data
+	want_type = tt_settings().vertex_color_type
+	ca = me.color_attributes.get('TexTools_colorID')
+	if ca is not None and (ca.data_type != want_type or ca.domain != 'CORNER'):
+		me.color_attributes.remove(ca)
+		ca = None
+	if ca is None:
+		ca = me.color_attributes.new(name='TexTools_colorID', type=want_type, domain='CORNER')
+	idx = me.color_attributes.find('TexTools_colorID')
+	me.color_attributes.active_color_index = idx
+	me.color_attributes.render_color_index = idx
+
 	for i in range(len(obj.material_slots)):
-		slot = obj.material_slots[i]
-		if slot.material:
+		if not obj.material_slots[i].material:
+			continue
+		color = utilities_color.get_color(i)
+		r, g, b = color[0], color[1], color[2]
+		if prefs().bool_color_id_vertex_color_gamma:
+			r = pow(r, 1/gamma); g = pow(g, 1/gamma); b = pow(b, 1/gamma)
+		rgba = (r, g, b, 1.0)
+		for poly in me.polygons:
+			if poly.material_index == i:
+				for li in poly.loop_indices:
+					ca.data[li].color = rgba
+	me.update()
 
-			# Select related faces
-			bpy.ops.object.mode_set(mode='EDIT')
-			bpy.ops.mesh.select_all(action='DESELECT')
-
-			bm = bmesh.from_edit_mesh(bpy.context.active_object.data)
-			for face in bm.faces:
-				if face.material_index == i:
-					face.select = True
-
-			color = utilities_color.get_color(i).copy()
-			# Fix Gamma
-			color[0] = pow(color[0],1/gamma)
-			color[1] = pow(color[1],1/gamma)
-			color[2] = pow(color[2],1/gamma)
-			
-			utilities_bake.assign_vertex_color(obj)
-
-			bpy.ops.object.mode_set(mode='VERTEX_PAINT')
-			bpy.context.tool_settings.vertex_paint.brush.color = color
-			bpy.context.object.data.use_paint_mask = True
-			with bpy.context.temp_override(**context_override):
-				bpy.ops.paint.vertex_color_set()
-
-	# Back to object mode
-	bpy.ops.object.mode_set(mode='VERTEX_PAINT')
-	bpy.context.object.data.use_paint_mask = False
-
-	# Switch Properties Tab
+	# Switch Properties Tab to Object Data
 	for area in bpy.context.screen.areas:
 		if area.type == 'PROPERTIES':
 			for space in area.spaces:
 				if space.type == 'PROPERTIES':
 					space.context = 'DATA'
 
-	# Switch textured shading
+	# Switch to solid shading showing vertex colors
 	for area in bpy.context.screen.areas:
 		if area.type == 'VIEW_3D':
 			for space in area.spaces:
 				if space.type == 'VIEW_3D':
 					space.shading.type = 'SOLID'
-
-	# Clear materials?
-	#bpy.ops.uv.textools_color_clear()
+					space.shading.color_type = 'VERTEX'
 
 	bpy.ops.ui.textools_popup('INVOKE_DEFAULT', message="Vertex colors assigned")

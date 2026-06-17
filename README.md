@@ -1,3 +1,20 @@
+# TexTools — Blender 5.x Compatibility Fork
+
+> **Community fork** of [franMarz/TexTools-Blender](https://github.com/franMarz/TexTools-Blender) updated to run on **Blender 5.x** (verified on 5.1). Licensed under the **GNU GPL v3**, same as the original. All original work and credit belong to **renderhjs**, **franMarz**, and **Sav Martin**; the Blender 5.x compatibility changes were made by **hieult0806**.
+>
+> ### What this fork fixes for Blender 5.x
+> - **UV selection API** — `BMLoopUV.select` / `.select_edge` were removed in Blender 5.0. All UV operators (unwrap, relax, rectify, stitch, align, select tools, etc.) were ported to the new `BMLoop.uv_select_*` API through a version-aware shim that still works on Blender ≤ 4.x.
+> - **Color ID vertex colors** — assign, clear, select-by-color and "Pack Texture" now write color attributes directly; the old brush-based `paint.vertex_color_set` stopped filling with the chosen color after Blender 5.0's brush-asset overhaul.
+> - Added a **Type** option (Color / Byte Color) for the Color ID vertex color attribute.
+> - Fixed Python 3.13 invalid-escape `SyntaxWarning`s.
+>
+> ### Verified vs. not
+> UV layout/selection tools, texture baking (AO, normal, base color, metallic, roughness) and the full Color ID workflow were tested on Blender 5.1. Other areas (UDIM tiles, mesh-texture tools, color import/export, texture preview) are expected to work but were **not** exhaustively tested — please report issues.
+>
+> If you maintain or use TexTools, please also consider contributing fixes upstream to [franMarz/TexTools-Blender](https://github.com/franMarz/TexTools-Blender).
+
+---
+
 # TexTools for Blender #
 
 TexTools is a free addon for Blender with a set of professional UV and Texture tools. Fully compatible with Blender 3.2 and later, most features should work for Blender versions as old as 2.8, including: UV Layout tools (Align, Rectify, Sort, Randomize...), multiple out-of-the-box Texture Baking modes, Texel Density tools, smart UV Selection operators, Color ID tools and some UV related Mesh creation utilities.

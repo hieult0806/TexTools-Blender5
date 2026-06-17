@@ -140,7 +140,7 @@ def get_tile_size(self, image, udim_tile):
 	purge = False
 	if tile_name not in bpy.data.images:
 		base_image_location = bpy.path.abspath(image.filepath)
-		base_tile = re.findall('\d{4}', base_image_location)[-1]
+		base_tile = re.findall(r'\d{4}', base_image_location)[-1]
 		image_location = base_image_location.replace(base_tile, str(udim_tile))
 		if not os.path.isfile(image_location):
 			self.report({'INFO'}, f"Missing tile image {tile_name}")

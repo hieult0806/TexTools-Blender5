@@ -42,12 +42,12 @@ def main(self, axis):
 		bm = bmesh.from_edit_mesh(obj.data)
 		uv_layer = bm.loops.layers.uv.verify()
 		# selection_store
-		sel_states = [(loop[uv_layer].select, loop[uv_layer].select_edge) for face in bm.faces for loop in face.loops]
+		sel_states = [(utilities_uv.uv_select(loop, uv_layer), utilities_uv.uv_select_edge(loop, uv_layer)) for face in bm.faces for loop in face.loops]
 
 		# analyze if a full uv-island has been selected.
 		full_islands = []
 		for island in utilities_uv.get_selected_islands(bm, uv_layer, selected=False, extend_selection_to_islands=True):
-			if all(loop[uv_layer].select for face in island for loop in face.loops):
+			if all(utilities_uv.uv_select(loop, uv_layer) for face in island for loop in face.loops):
 				full_islands.append(list(island))
 
 		# store pins and edge seams
@@ -63,7 +63,7 @@ def main(self, axis):
 			for loop in face.loops:
 				uv = loop[uv_layer]
 				pin_state.append(uv.pin_uv)
-				uv.pin_uv = not uv.select
+				uv.pin_uv = not utilities_uv.uv_select(loop, uv_layer)
 				if axis:
 					uv_coords.append(uv.uv.copy())
 
@@ -196,9 +196,11 @@ def main(self, axis):
 			edge.seam = seam
 
 		# restore selection
-		luvs = (loop[uv_layer] for face in bm.faces for loop in face.loops)
-		for luv, sel_state in zip(luvs, sel_states):
-			luv.select, luv.select_edge = sel_state
+		loops = (loop for face in bm.faces for loop in face.loops)
+		for loop, sel_state in zip(loops, sel_states):
+			utilities_uv.uv_select_set(loop, uv_layer, sel_state[0])
+			utilities_uv.uv_select_edge_set(loop, uv_layer, sel_state[1])
+		utilities_uv.uv_select_flush(bm)
 
 	for obj in selected_obj:
 		bmesh.update_edit_mesh(obj.data)

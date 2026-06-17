@@ -98,13 +98,14 @@ def swap(self, context, island_stats_source):
 		for island in islands_equal:
 			for face in island:
 				for loop in face.loops:
-					loop[uv_layers].select = True
+					utilities_uv.uv_select_set(loop, uv_layers, True)
 
 
 	if sync:
 		bpy.context.scene.tool_settings.mesh_select_mode = selection_mode
 	else:
 		# Workaround for selection not flushing properly from loops to EDGE Selection Mode, apparently since UV edge selection support was added to the UV space
+		utilities_uv.uv_select_flush(bm)
 		bpy.ops.uv.select_mode(type='VERTEX')
 		bpy.context.scene.tool_settings.uv_select_mode = selection_mode
 

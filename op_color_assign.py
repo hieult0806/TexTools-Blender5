@@ -66,29 +66,39 @@ def assign_color(self, context, index):
 			bpy.ops.object.material_slot_assign()
 
 		else:  # mode == VERTEXCOLORS
-			color = utilities_color.get_color(index).copy()
+			color = utilities_color.get_color(index)
+			r, g, b = color[0], color[1], color[2]
 			if prefs().bool_color_id_vertex_color_gamma:
-				# Fix Gamma
-				color[0] = pow(color[0], 1/gamma)
-				color[1] = pow(color[1], 1/gamma)
-				color[2] = pow(color[2], 1/gamma)
+				# Optional gamma for visual consistency (legacy TexTools preference)
+				r = pow(r, 1/gamma); g = pow(g, 1/gamma); b = pow(b, 1/gamma)
+			rgba = (r, g, b, 1.0)
 
-			# Manage Vertex Color layer
-			context_override = utilities_ui.GetContextView3D()
-			if not context_override:
-				self.report({'ERROR_INVALID_INPUT'}, "This tool requires an available View3D view.")
-				return {'CANCELLED'}
-			if 'TexTools_colorID' not in obj.data.vertex_colors:
-				obj.data.vertex_colors.new(name='TexTools_colorID')
-			obj.data.vertex_colors['TexTools_colorID'].active = True
-
-			# Paint
-			bpy.ops.object.mode_set(mode='VERTEX_PAINT')
-			bpy.context.tool_settings.vertex_paint.brush.color = color
-			bpy.context.object.data.use_paint_mask = True
-			with bpy.context.temp_override(**context_override):
-				bpy.ops.paint.vertex_color_set()
-			bpy.context.object.data.use_paint_mask = False
+			# Write the color into a corner color attribute for the selected faces.
+			# Done in OBJECT mode through the mesh data API rather than a bmesh edit
+			# session: repeatedly editing the edit-mesh + active color attribute and
+			# triggering a redraw could crash Blender. The linear `.color` setter stores
+			# the matching sRGB bytes, so the result matches the chosen swatch. Replaces
+			# bpy.ops.paint.vertex_color_set() + brush.color, broken since Blender 5.0.
+			bpy.ops.object.mode_set(mode='OBJECT')   # flush edit selection to polygons
+			me = obj.data
+			# Storage type is user-selectable: 'FLOAT_COLOR' (Color, 32-bit linear) or
+			# 'BYTE_COLOR' (Byte Color, 8-bit sRGB). Re-create the layer when its type
+			# no longer matches the chosen one.
+			want_type = tt_settings().vertex_color_type
+			ca = me.color_attributes.get('TexTools_colorID')
+			if ca is not None and (ca.data_type != want_type or ca.domain != 'CORNER'):
+				me.color_attributes.remove(ca)
+				ca = None
+			if ca is None:
+				ca = me.color_attributes.new(name='TexTools_colorID', type=want_type, domain='CORNER')
+			idx = me.color_attributes.find('TexTools_colorID')
+			me.color_attributes.active_color_index = idx
+			me.color_attributes.render_color_index = idx
+			for poly in me.polygons:
+				if poly.select:
+					for li in poly.loop_indices:
+						ca.data[li].color = rgba
+			me.update()
 
 	# restore mode
 	bpy.ops.object.mode_set(mode='OBJECT')

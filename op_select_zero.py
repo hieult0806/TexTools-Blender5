@@ -52,11 +52,12 @@ def select_zero(self):
 						f.select_set(True)
 					else:
 						for i in f.loops:
-							i[uv_layer].select = True
+							utilities_uv.uv_select_set(i, uv_layer, True)
 					counter += 1
 					break
 				elif len(f.loops) == 3:
 					break
+		utilities_uv.uv_select_flush(bm)
 
 	if not counter:
 		self.report({'INFO'}, f'Degenerate triangles not found')

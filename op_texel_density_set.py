@@ -99,7 +99,7 @@ def set_texel_density(self, context, edit_mode, getmode, setmode, density, udim_
 			bpy.ops.uv.select_all(action='DESELECT')
 			for face in object_faces:
 				for loop in face.loops:
-					loop[uv_layers].select = True
+					utilities_uv.uv_select_set(loop, uv_layers, True)
 
 		# Collect groups of faces to scale together
 		if setmode == 'ISLAND':
@@ -178,6 +178,7 @@ def set_texel_density(self, context, edit_mode, getmode, setmode, density, udim_
 						for loop in face.loops:
 							loop[uv_layers].uv = loop[uv_layers].uv * scale
 
+	utilities_uv.uv_select_flush(bm)
 	bmesh.update_edit_mesh(me, loop_triangles=False)
 
 	# Workaround for selection not flushing properly from loops to EDGE Selection Mode, apparently since UV edge selection support was added to the UV space

@@ -51,7 +51,8 @@ def deselect(self, context):
 		else:
 			for face in islands[0]:
 				for loop in face.loops:
-					loop[uv_layers].select = False
+					utilities_uv.uv_select_set(loop, uv_layers, False)
+			utilities_uv.uv_select_flush(bm)
 
 		utilities_uv.multi_object_loop_stop = True
 

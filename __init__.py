@@ -1,8 +1,8 @@
 bl_info = {
 	"name": "TexTools",
-	"description": "Professional UV and Texture tools for Blender.",
-	"author": "renderhjs, franMarz, Sav Martin",
-	"version": (1, 6, 2),
+	"description": "Professional UV and Texture tools for Blender. Blender 5.x compatibility fork.",
+	"author": "renderhjs, franMarz, Sav Martin; Blender 5.x update by hieult0806",
+	"version": (1, 6, 3),
 	"blender": (2, 80, 0),
 	"category": "UV",
 	"location": "UV Image Editor > Tools > 'TexTools' panel"
@@ -684,6 +684,13 @@ class TexToolsSettings(PropertyGroup):
 		max = 0.5,
 		precision=3,
 		step=1
+	)
+	vertex_color_type : EnumProperty(items=
+		[('FLOAT_COLOR', 'Color', 'Store Color IDs as a 32-bit float color attribute (higher precision, linear)'),
+		('BYTE_COLOR', 'Byte Color', 'Store Color IDs as an 8-bit byte color attribute (compact, sRGB; common for game engines)')],
+		name = "Type",
+		description = "Storage type for the Color ID vertex color attribute",
+		default = 'FLOAT_COLOR'
 	)
 
 	def get_color(hex = "808080"):
@@ -1451,6 +1458,8 @@ class UI_PT_Panel_Colors(Panel):
 				col.label(text=" ")
 
 		if context.scene.texToolsSettings.color_assign_mode != "MATERIALS":
+			row = box.row(align=True)
+			row.prop(context.scene.texToolsSettings, "vertex_color_type", text="Type")
 			row = box.row(align=True)
 			row.prop(context.scene.texToolsSettings, "vertex_color_threshold", text="Threshold", expand=True)
 

@@ -51,7 +51,8 @@ def select_flipped(self):
 					f.select_set(True)
 				else:
 					for l in f.loops:
-						l[uv_layer].select = True
+						utilities_uv.uv_select_set(l, uv_layer, True)
+		utilities_uv.uv_select_flush(bm)
 
 	if not counter:
 		self.report({'INFO'}, 'Flipped faces not found')
