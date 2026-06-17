@@ -1,6 +1,6 @@
 bl_info = {
-	"name": "TexTools",
-	"description": "Professional UV and Texture tools for Blender. Blender 5.x compatibility fork.",
+	"name": "TexTools (Blender 5.x)",
+	"description": "Professional UV and Texture tools for Blender. Community fork updated for Blender 5.x.",
 	"author": "renderhjs, franMarz, Sav Martin; Blender 5.x update by hieult0806",
 	"version": (1, 6, 3),
 	"blender": (2, 80, 0),
